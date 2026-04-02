@@ -1,0 +1,136 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String           @id @default(cuid())
+  email          String           @unique
+  passwordHash   String
+  name           String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  profile        Profile?
+  onboarding     Onboarding?
+  careerResults  CareerResult[]
+  roadmaps       Roadmap[]
+  courseProgress CourseProgress[]
+  refreshTokens  RefreshToken[]
+}
+
+model Profile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grade           String?
+  school          String?
+  bio             String?
+  avatarUrl       String?
+  interests       String[]
+  hobbies         String[]
+  strengths       String[]
+  weaknesses      String[]
+  marksheetUrl    String?
+  ocrData         Json?
+  quizAnswers     Json?
+  quizScores      Json?    // { analytical, creative, social, leadership, detailOriented, empathetic, entrepreneurial, technical }
+  scenarioAnswers Json?
+  careerMaturity  Int?     // 0-100
+  selectedCareerId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Onboarding {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  step        Int       @default(0)
+  completed   Boolean   @default(false)
+  data        Json      @default("{}")
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model CareerResult {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  suggestions        Json     // Array of career objects with scores
+  compatibilityScore Float    @default(0)
+  skillGap           Json?
+  futurePosition     Json?
+  dailyLifePreview   Json?
+  generatedAt        DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Roadmap {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerGoal String
+  plan90Days Json     // Week-by-week breakdown
+  plan30Days Json     // Day-by-day micro plan for first 30 days
+  milestones Json
+  weekStatus Json     @default("{}") // { "1": "not_started" | "in_progress" | "done" }
+  dayStatus  Json     @default("{}") // { "1": true/false }
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Course {
+  id       String           @id @default(cuid())
+  title    String
+  provider String
+  url      String
+  skills   String[]
+  level    String           // beginner, intermediate, advanced
+  duration String
+  rating   Float
+  imageUrl String?
+  category String
+  progress CourseProgress[]
+  createdAt DateTime        @default(now())
+}
+
+model CourseProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  courseId    String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  percent     Int       @default(0)
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@unique([userId, courseId])
+}
+
+model PeerStory {
+  id         String   @id @default(cuid())
+  name       String
+  career     String
+  background String
+  story      String
+  imageUrl   String?
+  tags       String[]
+  createdAt  DateTime @default(now())
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
